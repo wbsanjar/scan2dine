@@ -18,6 +18,28 @@ A full-stack starter for table-specific QR ordering, distance checks, live kitch
 
 ## Run locally
 
+
+<div align="center">
+
+# 🍽️ Scan2Dine
+### Smart Restaurant QR Ordering System
+
+## 📱 Scan to Explore Our Website
+
+Scan this QR code using your mobile camera
+to open the Scan2Dine website.
+
+<a href="https://client-alpha-lake-73.vercel.app">
+  <img src="scan2dine-website-qr.png"
+       width="220"
+       alt="Scan2Dine Website QR Code">
+</a>
+
+**[🌐 Visit Scan2Dine Website](https://client-alpha-lake-73.vercel.app)**
+
+</div>
+
+
 ```bash
 # from project root
 npm install
