@@ -2,6 +2,6 @@
   "name": "scan2dine",
   "private": true,
   "workspaces": ["client", "server"],
-  "scripts": {"dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"", "install:all": "npm install", "build": "npm run build -w client && node scripts/copy-dist.mjs", "vercel-build": "npm run build -w client && node scripts/copy-dist.mjs", "start": "npm run start -w server"},
+  "scripts": {"dev": "concurrently \"npm run dev -w server\" \"npm run dev -w client\"", "install:all": "npm install", "build": "npm run build -w client", "vercel-build": "npm run build -w client", "start": "npm run start -w server"},
   "devDependencies": {"concurrently": "^9.1.2"}
 }

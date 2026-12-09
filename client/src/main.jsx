@@ -5,12 +5,9 @@ import {QrCode, ShoppingBag, MapPin, Clock, ChefHat, LayoutDashboard, Utensils, 
 import './style.css';
 
 const isLocalHost=['localhost','127.0.0.1'].includes(location.hostname);
-const isDevServer=location.port==='5173';
-const apiHost=isLocalHost?'localhost':location.hostname;
-const apiFallback=(isLocalHost||isDevServer)?`http://${apiHost}:4000`:'';
-const API=import.meta.env.VITE_API_URL||apiFallback;
-const SOCKET=import.meta.env.VITE_SOCKET_URL||apiFallback;
-const enableSocket=!!SOCKET;
+const API=import.meta.env.VITE_API_URL||(isLocalHost?'http://localhost:4000':'');
+const SOCKET=import.meta.env.VITE_SOCKET_URL||(isLocalHost?'http://localhost:4000':(location.origin==='null'?'':location.origin));
+const enableSocket=!!(SOCKET||!isLocalHost);
 const demoMenu=[
  {id:'m1',name:'Paneer Tikka Pizza',category:'Pizza',price:249,tag:'Bestseller',veg:true,desc:'Smoky paneer, mozzarella, capsicum and house sauce.',emoji:'🍕',image:'/images/paneer-tikka-pizza.jpg'},
  {id:'m2',name:'Classic Margherita',category:'Pizza',price:199,tag:'Popular',veg:true,desc:'Fresh basil, mozzarella and rich tomato sauce.',emoji:'🍕',image:'/images/margherita-pizza.jpg'},
@@ -29,8 +26,8 @@ function App(){
  const notify=t=>{setToast(t);setTimeout(()=>setToast(''),2600)};useEffect(()=>{try{localStorage.setItem('scan2dine:favorites',JSON.stringify(favorites))}catch{}},[favorites]);
  const openSiteQr=async()=>{setQrOpen(true);try{const r=await fetch(API+'/api/qr/site');const d=await r.json();if(r.ok)setSiteQr({url:d.url,img:d.qrUrl});else notify('Could not generate QR')}catch{notify('Could not load QR. Is the server running?')}};
  useEffect(()=>{fetch(API+'/api/menu').then(r=>r.ok?r.json():null).then(d=>{if(d?.items?.length)setMenu(d.items)}).catch(()=>{}); fetch(API+'/api/restaurant').then(r=>r.ok?r.json():null).then(d=>d&&setRestaurant(d)).catch(()=>{});},[]);
- useEffect(()=>{if(!enableSocket)return;const socket=io(SOCKET,{transports:['websocket','polling']});socket.on('order:created',o=>setOrders(old=>[o,...old]));socket.on('order:updated',o=>setOrders(old=>old.map(x=>x.id===o.id?o:x)));return()=>socket.disconnect()},[]);
- useEffect(()=>{if(enableSocket)return;let alive=true;const load=()=>fetch(API+'/api/admin/orders').then(r=>r.ok?r.json():null).then(d=>{if(!alive||!d?.orders)return;setOrders(d.orders);setActiveOrder(prev=>prev?(d.orders.find(o=>o.id===prev.id)||prev):prev)}).catch(()=>{});load();const t=setInterval(load,5000);return()=>{alive=false;clearInterval(t)}},[enableSocket]);
+ useEffect(()=>{if(!enableSocket)return;const socket=io(SOCKET||undefined,{transports:['websocket','polling']});socket.on('order:created',o=>setOrders(old=>[o,...old]));socket.on('order:updated',o=>setOrders(old=>old.map(x=>x.id===o.id?o:x)));return()=>socket.disconnect()},[]);
+ useEffect(()=>{if(enableSocket&&isLocalHost)return;let alive=true;const load=()=>fetch(API+'/api/admin/orders').then(r=>r.ok?r.json():null).then(d=>{if(!alive||!d?.orders)return;setOrders(d.orders);setActiveOrder(prev=>prev?(d.orders.find(o=>o.id===prev.id)||prev):prev)}).catch(()=>{});load();const t=setInterval(load,5000);return()=>{alive=false;clearInterval(t)}},[enableSocket]);
  const verifyTable=async()=>{setBusy(true);try{const r=await fetch(`${API}/api/tables/verify?table=${encodeURIComponent(table)}&token=${encodeURIComponent(token)}`);if(r.ok){const d=await r.json();setTableVerified(true);setToast(d.message||`Table ${table} verified`)}else{setTableVerified(false);notify('Table verification failed. Scan the QR code on your table.')}}catch{setTableVerified(true);notify(`Demo mode: Table ${table} selected. Configure backend to verify securely.`)}finally{setBusy(false)}};useEffect(()=>{if(token)verifyTable()},[]);
  const checkDistance=()=>{if(!navigator.geolocation){setLocationState('unavailable');notify('Location is not available in this browser');return}setLocationState('checking');navigator.geolocation.getCurrentPosition(async pos=>{const {latitude,longitude}=pos.coords;try{const r=await fetch(API+'/api/location/check',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:latitude,lng:longitude})});const d=await r.json();setDistance(d.distanceMeters);setRadius(d.radiusMeters||radius);setLocationState(d.withinRadius?'inside':'outside');}catch{if(restaurant.lat==null){setLocationState('unconfigured');notify('Demo mode: configure restaurant GPS coordinates in the server .env')}else{const dist=haversine(latitude,longitude,restaurant.lat,restaurant.lng);setDistance(Math.round(dist));setLocationState(dist<=radius?'inside':'outside')}}},()=>{setLocationState('denied');notify('Please allow location access to verify distance')},{enableHighAccuracy:true,timeout:10000});};
  const add=(id)=>setCart(c=>({...c,[id]:(c[id]||0)+1})); const sub=(id)=>setCart(c=>{const n={...c};if((n[id]||0)<=1)delete n[id];else n[id]--;return n}); const toggleFav=(id)=>setFavorites(f=>f.includes(id)?f.filter(x=>x!==id):[...f,id]);
