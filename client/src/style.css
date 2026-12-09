@@ -15,3 +15,6 @@
 .menu-empty h3{margin:0 0 4px;color:#25372b}
 .menu-empty p{margin:0;font-size:12px}
 .qr-link{word-break:break-all;font-family:monospace;font-size:10px!important}
+
+.link-btn{background:none;border:0;padding:0;font:inherit;color:#286342;font-weight:700;cursor:pointer;text-decoration:underline;display:block;margin-top:6px}
+.qr-result canvas{width:130px;height:130px;border-radius:8px;background:#fff}
