@@ -350,3 +350,48 @@ function frame(now) {
 }
 requestAnimationFrame(frame);
 }
+const $ = id => document.getElementById(id);
+const panel = $('snowControls');
+const showBtn = $('snowShow');
+const closeBtn = $('snowClose');
+const stage = $('snow-stage');
+const veil = document.querySelector('.snow-veil');
+
+const syncShow = () => {
+  const sceneOn = document.documentElement.dataset.snow !== 'off';
+  const panelOn = document.documentElement.dataset.snowPanel !== 'off';
+  const show = !sceneOn || (sceneOn && !panelOn);
+  if (showBtn) { showBtn.hidden = !show; showBtn.style.display = show ? 'inline-flex' : 'none'; }
+};
+const setScene = (on, emit) => {
+  const v = !!on;
+  document.documentElement.dataset.snow = v ? 'on' : 'off';
+  if (stage) stage.style.display = v ? '' : 'none';
+  if (veil) veil.style.display = v ? '' : 'none';
+  if (!v) { if (panel) { panel.hidden = true; panel.style.display = 'none'; } }
+  else { const p = (localStorage.getItem('scan2dine:snowPanel') || 'on') !== 'off'; setPanel(p); }
+  try { localStorage.setItem('scan2dine:snow', v ? 'on' : 'off'); } catch {}
+  syncShow();
+  if (emit) window.dispatchEvent(new CustomEvent('scan2dine:snow', { detail: { on: v } }));
+};
+const setPanel = (on) => {
+  const v = !!on;
+  document.documentElement.dataset.snowPanel = v ? 'on' : 'off';
+  if (panel) { panel.hidden = !v; panel.style.display = v ? '' : 'none'; }
+  try { localStorage.setItem('scan2dine:snowPanel', v ? 'on' : 'off'); } catch {}
+  syncShow();
+};
+
+let savedScene = 'on';
+try { savedScene = localStorage.getItem('scan2dine:snow') || 'on'; } catch {}
+setScene(savedScene !== 'off', false);
+
+closeBtn?.addEventListener('click', () => setPanel(false));
+showBtn?.addEventListener('click', () => {
+  const sceneOn = document.documentElement.dataset.snow !== 'off';
+  if (!sceneOn) { try { localStorage.setItem('scan2dine:snowPanel', 'on'); } catch {} setScene(true, true); }
+  else { setPanel(true); }
+});
+window.addEventListener('scan2dine:snow', e => {
+  if (e?.detail && typeof e.detail.on === 'boolean') setScene(e.detail.on, false);
+});
